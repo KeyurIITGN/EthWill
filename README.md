@@ -2,8 +2,6 @@
 
 This project contains two distinct decentralized applications related to digital legacy and information management, along with a central landing page.
 
-***Important Note: This is second submission. This submission is made for a minute updation of README.md to make it more legible and easy to follow to run the code. Nothing inside the code has been altered.*** 
-
 ## Applications
 
 ### EthWill (Private Wills)
@@ -301,5 +299,6 @@ Create a `.env` file in both `ethwill` and `ethwill_subscriber` directories with
 PRIVATE_KEY=your_wallet_private_key
 ALCHEMY_SEPOLIA_URL=your_alchemy_sepolia_url
 ```
+
 
 > **Warning:** Never commit your `.env` file to version control. Add it to `.gitignore`.
