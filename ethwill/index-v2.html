@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ethwill - Your Digital Legacy</title>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Liquid Glass Theme -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Particle background -->
+  <div id="tsparticles"></div>
+
+  <div class="container">
+    <h1>EthWILL</h1>
+
+    <!-- Wallet -->
+    <button id="connectButton">Connect Wallet</button>
+    <div id="connectionInfo" class="info-box" style="display:none;">
+      <strong>Status:</strong> <span id="status"></span><br />
+      <strong>Your Address:</strong> <span id="userAddress"></span>
+      <button id="logoutButton" style="float:right;">Disconnect</button>
+    </div>
+
+    <!-- Key Utility -->
+    <div id="keyUtilitySection" class="section">
+      <h3>🔑 Your Encryption Key</h3>
+      <p style="font-size: 14px; color: var(--text-muted); text-align: center;">Get your encryption public key to share with testators who want to add you as a beneficiary.</p>
+      <div class="button-container">
+        <button id="getPubKeyBtn">Get My Encryption Public Key</button>
+      </div>
+      <textarea id="pubKeyDisplay" rows="3" readonly placeholder="Your encryption public key will appear here..."></textarea>
+      <div class="button-container">
+        <button id="copyPubKeyBtn" style="display:none;">Copy Key</button>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="mainMenu" class="section">
+      <h2>Main Menu</h2>
+      <div class="button-container">
+        <button id="showMyWillsBtn">📝 My Wills (Create & Manage)</button>
+        <button id="showAccessWillBtn">📜 Access Wills as Beneficiary</button>
+      </div>
+    </div>
+
+    <!-- My Wills Section -->
+    <div id="myWillsSection" class="section">
+      <button class="back-btn">← Back to Menu</button>
+      <h2>My Wills</h2>
+      <div id="myWillList"></div>
+
+      <h3>Create a New Encrypted Will</h3>
+
+      <div class="form-group">
+        <label for="willNameInput">Will Name</label>
+        <input type="text" id="willNameInput" placeholder="e.g., Personal Assets Will" />
+      </div>
+
+      <div class="form-group">
+        <label for="willContentInput">Will Text Content</label>
+        <textarea id="willContentInput" rows="4" placeholder="Enter the content of your will..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="mediaFileInput">Add Media Attachment (Optional)</label>
+        <input type="file" id="mediaFileInput" />
+        <p id="selectedFileName" style="font-style: italic;"></p>
+      </div>
+
+      <div class="form-group">
+        <span style="display: inline-flex; align-items: center; white-space: nowrap;">
+          <input type="checkbox" id="enableDmsCheck" checked />
+          <label for="enableDmsCheck" style="margin-left: 8px;">Enable Dead Man's Switch</label>
+        </span>
+      </div>
+
+      <div class="form-group">
+        <h4>Add Beneficiaries</h4>
+        <label for="beneficiaryAddressInput">Beneficiary Wallet Address</label>
+        <input type="text" id="beneficiaryAddressInput" placeholder="0x..." />
+        <label for="beneficiaryPubKeyInput" style="margin-top:10px;">Beneficiary's Encryption Public Key</label>
+        <textarea id="beneficiaryPubKeyInput" rows="2" placeholder="Paste the encryption public key..."></textarea>
+        <div class="button-container">
+          <button id="addBeneficiaryBtn">Add Beneficiary</button>
+        </div>
+        <div id="beneficiariesList" style="margin-top:15px;"></div>
+      </div>
+      <div style="text-align: center; margin-top: 10px;">
+        <button id="createWillBtn" style="font-size:18px;padding:12px;">Create Encrypted Will</button>
+      </div>
+    </div>
+
+    <!-- Access Wills -->
+    <div id="accessWillSection" class="section">
+      <button class="back-btn">← Back to Menu</button>
+      <h2>Wills Where I Am a Beneficiary</h2>
+      <div class="button-container">
+        <button id="findMyBeneficiaryWillsBtn">🔍 Search for My Wills</button>
+      </div>
+      <div id="beneficiaryWillList" class="info-box">Click the button above to search.</div>
+
+      <hr style="margin:30px 0;border-color:rgba(255,255,255,0.15);" />
+
+      <h3>Selected Will Details</h3>
+      <div id="selectedWillDetails" class="info-box">
+        Select a will from the list.
+        <div id="selected-will-dms-status" class="dms-status" style="display:none;"></div>
+      </div>
+      <div class="button-container">
+        <button id="unlockWillBtn" disabled>🔓 Unlock This Will</button>
+        <button id="getWillContentBtn" disabled>📖 Decrypt & View Content</button>
+      </div><br>
+      <div class="info-box" style="margin-top:20px;">
+        <p><b>Decrypted Will Content:</b></p>
+        <p id="willTextOutput" style="white-space:pre-wrap;min-height:50px;"></p>
+        <p style="margin-top:20px;"><b>Media Attachments:</b></p>
+        <div id="mediaList">No content loaded.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- External Libraries - Using TweetNaCl (Working Encryption) -->
+  <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl-fast.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tweetnacl-util@0.15.1/nacl-util.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles-slim@2.0.6/tsparticles.slim.bundle.min.js"></script>
+
+  <!-- Your App Logic -->
+  <script src="app-v2.js"></script>
+
+  <!-- UI Enhancements -->
+  <script>
+    // Show main menu only after wallet connect
+    const connectButton = document.getElementById("connectButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const mainMenu = document.getElementById("mainMenu");
+
+    const showMenu = () => mainMenu.classList.add("active");
+    const hideMenu = () => mainMenu.classList.remove("active");
+
+    connectButton.addEventListener("click", () => {
+      setTimeout(() => {
+        const status = document.getElementById("status");
+        if (status && status.innerText.toLowerCase().includes("connected")) showMenu();
+      }, 800);
+    });
+
+    logoutButton.addEventListener("click", hideMenu);
+
+    // Parallax scroll animation for media tiles
+    document.addEventListener("scroll", () => {
+      const mediaList = document.getElementById("mediaList");
+      if (!mediaList) return;
+      const tiles = mediaList.querySelectorAll("div");
+      tiles.forEach((tile) => {
+        const rect = tile.getBoundingClientRect();
+        const distance = Math.abs(window.innerHeight / 2 - rect.top);
+        const scale = Math.max(0.95, 1 - distance / 2000);
+        tile.style.transform = `scale(${scale})`;
+        tile.style.opacity = Math.max(0.5, 1 - distance / 1000);
+      });
+    });
+
+    // tsParticles setup
+    window.addEventListener("load", () => {
+      tsParticles.load("tsparticles", {
+        fpsLimit: 60,
+        interactivity: {
+          events: { onHover: { enable: true, mode: "grab" }, resize: true },
+          modes: { grab: { distance: 140, links: { opacity: 1 } } },
+        },
+        particles: {
+          color: { value: "#39FF14" },
+          links: { color: "#ffffff", distance: 150, enable: true, opacity: 0.1, width: 1 },
+          move: { direction: "none", enable: true, outModes: "out", random: false, speed: 0.5, straight: false },
+          number: { density: { enable: true, area: 800 }, value: 100 },
+          opacity: { value: 0.3 },
+          shape: { type: "circle" },
+          size: { value: { min: 1, max: 2 } },
+        },
+        detectRetina: true,
+      });
+    });
+  </script>
+</body>
+</html>

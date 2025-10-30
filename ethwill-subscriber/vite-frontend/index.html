@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EthWill Subscriber - Time-Locked Secrets</title>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Liquid Glass Theme -->
+  <link rel="stylesheet" href="style-new.css" />
+</head>
+
+<body>
+  <!-- Particle background -->
+  <div id="tsparticles"></div>
+
+  <div class="container">
+    <header>
+      <h1>EthWILL SUBSCRIBER</h1>
+      <p class="subtitle">Time-Locked Digital secrets with drand Network</p>
+      <br />
+      <button id="disconnectBtn" class="btn disconnect-btn hidden">Disconnect Wallet</button>
+    </header>
+    
+    <!-- <button id="disconnectBtn" class="btn disconnect-btn hidden">Disconnect Wallet</button> -->
+    
+    <div class="wallet-section section">
+      <button id="connectBtn" class="btn">Connect MetaMask</button>
+      <div id="walletInfo" class="info-box hidden">
+        Connected: <strong id="walletAddress"></strong>
+      </div>
+    </div>
+
+    <div id="createSection" class="section hidden">
+      <h2>Create Time-Locked Secret</h2>
+
+      <div class="form-group">
+        <label for="willDescription">Title/Description</label>
+        <input type="text" id="willDescription" placeholder="e.g., My Digital Assets" required />
+      </div>
+
+      <div class="form-group">
+        <label for="willContent">Content (Required)</label>
+        <textarea id="willContent" placeholder="Write your will content here..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="mediaFile">Optional: Add Media File (Image or Video)</label>
+        <input type="file" id="mediaFile" accept="image/*,video/*" style="padding: 8px;" />
+        <!-- <div class="info-box" style="margin-top: 10px;">
+          <strong>📎 Optional Media Upload:</strong><br>
+          Images: JPG, PNG, GIF, WebP<br>
+          Videos: MP4, WebM, MOV<br>
+          <strong>⚠️ File size limit:</strong> Recommended under 50MB for IPFS upload
+        </div> -->
+      </div>
+
+      <div class="form-group">
+        <label for="unlockDateTime">Unlock Date & Time</label>
+        <input type="datetime-local" id="unlockDateTime" />
+        <div class="info-box">
+          The secret can only be decrypted after this date
+        </div>
+      </div>
+
+      <button id="createWillBtn" class="btn btn-success">Create Time-Locked Secret</button>
+
+      <div id="createResult" class="info-box hidden"></div>
+    </div>
+
+    <div id="myWillsSection" class="section hidden">
+      <h2>My Created Secrets</h2>
+      <button id="refreshMyWillsBtn" class="btn">Refresh</button>
+      <div id="myWillsList" class="grid"></div>
+    </div>
+
+    <div id="subscribedWillsSection" class="section hidden">
+      <h2>My Subscribed Secrets</h2>
+      <button id="refreshSubscribedBtn" class="btn">Refresh</button>
+      <div id="subscribedWillsList" class="grid"></div>
+    </div>
+
+    <div id="browseSection" class="section hidden">
+      <h2>Browse Public Secrets</h2>
+      <button id="refreshBrowseBtn" class="btn">Refresh</button>
+      <div id="browseList" class="grid"></div>
+    </div>
+
+    <div id="decryptSection" class="section hidden">
+      <h2>Decrypt secret</h2>
+      
+      <div class="decrypt-manual">
+        <h3>Manual Decrypt by Secret ID</h3>
+        <p style="margin-bottom: 15px; opacity: 0.9;">Enter a secret ID to check its status and decrypt if unlockable:</p>
+        <div class="warning-box" style="margin-bottom: 15px;">
+          <strong>Subscription Required:</strong> You must be subscribed to a secret before you can decrypt it.
+        </div>
+        <div class="input-group">
+          <div style="flex: 1;">
+            <label for="manualWillId">Will ID</label>
+            <input type="number" id="manualWillId" placeholder="Enter secret ID (e.g., 0, 1, 2...)" min="0" />
+          </div>
+          <button id="manualDecryptBtn" class="btn btn-warning" style="margin-bottom: 0;">🔍 Check & Decrypt</button>
+        </div>
+      </div>
+
+      <div id="decryptInfo" class="info-box"></div>
+      <pre id="decryptedContent" class="will-content hidden"></pre>
+    </div>
+
+    <div id="updateTimeModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>Update Unlock Time</h2>
+        <p style="margin-bottom: 20px; opacity: 0.9;">Select a new unlock date and time for this secret:</p>
+        
+        <input type="hidden" id="updateTimeWillId" />
+        
+        <div class="form-group">
+          <label for="newUnlockDateTime">New Unlock Date & Time</label>
+          <input type="datetime-local" id="newUnlockDateTime" />
+          <div class="info-box" style="margin-top: 10px;">
+            The secret can only be decrypted after this new date
+          </div>
+        </div>
+        
+        <div class="btn-group" style="justify-content: flex-end;">
+          <button class="btn" onclick="cancelUpdateTime()">Cancel</button>
+          <button class="btn btn-success" onclick="submitUpdateTime()">Update Time</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="hidden">
+      Processing...
+    </div>
+  </div>
+
+  <!-- tsParticles Library -->
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles-slim@2.0.6/tsparticles.slim.bundle.min.js"></script>
+
+  <script>
+    // Initialize tsParticles
+    window.addEventListener("load", () => {
+      tsParticles.load("tsparticles", {
+        fpsLimit: 60,
+        interactivity: {
+          events: { 
+            onHover: { enable: true, mode: "grab" }, 
+            resize: true 
+          },
+          modes: { 
+            grab: { 
+              distance: 140, 
+              links: { opacity: 1 } 
+            } 
+          },
+        },
+        particles: {
+          color: { value: "#39FF14" },
+          links: { 
+            color: "#ffffff", 
+            distance: 150, 
+            enable: true, 
+            opacity: 0.1, 
+            width: 1 
+          },
+          move: { 
+            direction: "none", 
+            enable: true, 
+            outModes: "out", 
+            random: false, 
+            speed: 0.5, 
+            straight: false 
+          },
+          number: { 
+            density: { enable: true, area: 800 }, 
+            value: 100 
+          },
+          opacity: { value: 0.3 },
+          shape: { type: "circle" },
+          size: { value: { min: 1, max: 2 } },
+        },
+        detectRetina: true,
+      });
+    });
+  </script>
+
+  <script type="module" src="./app-subscriber.js"></script>
+</body>
+
+</html>
